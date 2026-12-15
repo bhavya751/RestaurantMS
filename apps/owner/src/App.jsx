@@ -384,9 +384,8 @@ function OwnerLayout() {
 }
 
 function OwnerDashboard() {
-  const navigate = useNavigate();
   const [rest, setRest] = useState(null);
-  const load = () => fetch('/api/v1/tenants/mine', { credentials: 'include' }).then((r) => r.json()).then((d) => setRest(d.restaurants?.[0] || null)).catch(() => {});
+  const load = () => fetch('/api/v1/tenants/mine', { credentials: 'include' }).then((r) => r.json()).then((d) => setRest(d.restaurants?.[0] || null));
   useEffect(() => { load(); }, []);
 
   const togglePublish = async () => {
@@ -395,96 +394,23 @@ function OwnerDashboard() {
     load();
   };
 
-  const kpis = [
-    { label: "Today's Sales", value: '₹12,480', sub: '+14% vs yesterday', color: 'text-emerald-600' },
-    { label: 'Active Orders', value: '24', sub: '6 in kitchen', color: 'text-sky-600' },
-    { label: 'Bookings Today', value: '14', sub: '4 upcoming', color: 'text-indigo-600' },
-    { label: 'Guest Count', value: '48', sub: 'Dine-in + Walk-in', color: 'text-slate-900' },
-    { label: 'Avg Order Value', value: '₹520', sub: 'Per table', color: 'text-amber-600' },
-    { label: 'Occupancy', value: '72%', sub: '13 / 18 tables', color: 'text-blue-600' },
-  ];
-
-  const checklist = [
-    { label: 'Restaurant Profile', done: Boolean(rest), to: '/owner/onboarding' },
-    { label: 'Branches & Floors', done: Boolean(rest), to: '/owner/branches' },
-    { label: 'Menu Items & Pricing', done: Boolean(rest), to: '/owner/menu' },
-    { label: 'Publish Restaurant', done: rest?.status === 'Published', to: '/owner' },
-  ];
-  const doneCount = checklist.filter((c) => c.done).length;
-
   return (
-    <div className="space-y-6 pb-8">
-      <div className="flex flex-wrap justify-between items-center gap-4">
+    <div className="space-y-4">
+      <div className="flex justify-between items-center">
         <div>
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-sky-600">Restaurant Workspace</div>
-          <div className="flex items-center gap-3 mt-1">
-            <h1 className="text-2xl font-bold text-slate-900">{rest?.name || 'Apna Restaurant'}</h1>
-            <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${rest?.status === 'Published' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}`}>
-              {rest?.status || 'Not Started'}
-            </span>
-          </div>
+          <h1 className="text-2xl font-bold">{rest?.name || 'Owner Dashboard'}</h1>
+          <p className="text-sm text-slate-500">Status: <strong className="text-orange-600">{rest?.status || 'Not Started'}</strong></p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => navigate('/owner/bookings')} className="px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl text-xs font-semibold text-slate-700">+ Create Booking</button>
-          <button type="button" onClick={() => navigate('/owner/menu')} className="px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl text-xs font-semibold text-slate-700">+ Add Item</button>
-          <button type="button" onClick={() => navigate('/owner/floors')} className="px-3.5 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-semibold">Open Floor Plan</button>
-          {rest && ['Approved', 'Published'].includes(rest.status) && (
-            <button onClick={togglePublish} className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold">
-              {rest.status === 'Published' ? 'Unpublish' : 'Publish'}
-            </button>
-          )}
-        </div>
+        {rest && ['Approved', 'Published'].includes(rest.status) && (
+          <button onClick={togglePublish} className="px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm">
+            {rest.status === 'Published' ? 'Unpublish' : 'Publish'}
+          </button>
+        )}
       </div>
-
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-        {kpis.map((k) => (
-          <div key={k.label} className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-            <div className="text-xs text-slate-500 font-medium">{k.label}</div>
-            <div className={`text-2xl font-bold mt-1.5 ${k.color}`}>{k.value}</div>
-            <div className="text-[11px] text-slate-400 mt-1">{k.sub}</div>
-          </div>
-        ))}
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-          <div className="flex justify-between items-center">
-            <h2 className="text-sm font-bold text-slate-900">Setup Checklist</h2>
-            <span className="text-xs font-semibold text-sky-600">{doneCount}/{checklist.length} done</span>
-          </div>
-          <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-            <div style={{ width: `${(doneCount / checklist.length) * 100}%` }} className="h-full bg-sky-600 transition-all" />
-          </div>
-          <div className="divide-y text-xs">
-            {checklist.map((item) => (
-              <button key={item.label} type="button" onClick={() => navigate(item.to)} className="w-full py-2.5 flex justify-between items-center hover:text-sky-600 text-left">
-                <span className="font-medium text-slate-700">{item.label}</span>
-                <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${item.done ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}`}>
-                  {item.done ? 'Done' : 'Pending'}
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="lg:col-span-2 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-          <div className="flex justify-between items-center">
-            <h2 className="text-sm font-bold text-slate-900">Live Operations</h2>
-            <button type="button" onClick={() => navigate('/owner/orders')} className="text-xs font-semibold text-sky-600 hover:underline">View all orders →</button>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-            <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
-              <div className="font-semibold text-slate-900">ORD-101 • Table T01</div>
-              <div className="text-slate-500">2x Paneer Tikka, 1x Naan • ₹640</div>
-              <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 text-[10px] font-semibold">Submitted</span>
-            </div>
-            <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
-              <div className="font-semibold text-slate-900">ORD-102 • Table T04</div>
-              <div className="text-slate-500">1x Veg Biryani, 2x Lassi • ₹480</div>
-              <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-semibold">Preparing</span>
-            </div>
-          </div>
-        </div>
+      <div className="bg-white p-4 rounded-xl border space-y-2 text-sm">
+        <div className="font-semibold">Setup Checklist</div>
+        <div>1. Restaurant Profile — {rest ? 'Done' : 'Pending'}</div>
+        <div>2. Publish Restaurant — {rest?.status === 'Published' ? 'Done' : 'Pending'}</div>
       </div>
     </div>
   );

@@ -1,0 +1,26 @@
+{
+  "name": "restaurant-ms",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=24",
+    "npm": ">=10"
+  },
+  "scripts": {
+    "dev": "concurrently -n api,customer,owner,admin -c blue,green,yellow,magenta \"npm run dev:api\" \"npm run dev:customer\" \"npm run dev:owner\" \"npm run dev:admin\"",
+    "dev:api": "npm run dev --workspace apps/api",
+    "dev:customer": "npm run dev --workspace apps/customer",
+    "dev:owner": "npm run dev --workspace apps/owner",
+    "dev:admin": "npm run dev --workspace apps/admin",
+    "build": "npm run build --workspaces --if-present",
+    "seed": "npm run seed --workspace apps/api"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}

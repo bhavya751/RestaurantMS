@@ -1,0 +1,53 @@
+import express from 'express';
+import { authenticate, resolveTenantScope, requirePermission } from '../middleware/auth.js';
+import { PERMISSIONS } from '@restaurant-ms/shared';
+import { Floor, Table } from '../models/floor.model.js';
+
+const router = express.Router();
+
+router.get('/branch/:branchId', authenticate, resolveTenantScope, requirePermission(PERMISSIONS.FLOOR_MANAGE), async (req, res, next) => {
+  try {
+    const floors = await Floor.find({ restaurantId: req.tenantScope.restaurantId, branchId: req.params.branchId, deletedAt: null }).lean();
+    res.json({ floors });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/branch/:branchId', authenticate, resolveTenantScope, requirePermission(PERMISSIONS.FLOOR_MANAGE), async (req, res, next) => {
+  try {
+    const { name, elements = [] } = req.body;
+    const codes = elements.filter((e) => e.kind === 'table').map((e) => e.label);
+    if (new Set(codes).size !== codes.length) return res.status(400).json({ error: 'Duplicate table codes' });
+    const floor = await Floor.findOneAndUpdate(
+      { restaurantId: req.tenantScope.restaurantId, branchId: req.params.branchId, name, deletedAt: null },
+      { restaurantId: req.tenantScope.restaurantId, branchId: req.params.branchId, name, elements, status: 'Draft' },
+      { upsert: true, new: true }
+    );
+    res.json({ floor });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/:floorId/publish', authenticate, resolveTenantScope, requirePermission(PERMISSIONS.FLOOR_MANAGE), async (req, res, next) => {
+  try {
+    const floor = await Floor.findOne({ _id: req.params.floorId, restaurantId: req.tenantScope.restaurantId, deletedAt: null });
+    if (!floor) return res.status(404).json({ error: 'Floor not found' });
+    floor.status = 'Published';
+    floor.version += 1;
+    await floor.save();
+    for (const el of floor.elements.filter((e) => e.kind === 'table')) {
+      await Table.findOneAndUpdate(
+        { branchId: floor.branchId, code: el.label },
+        { restaurantId: floor.restaurantId, branchId: floor.branchId, floorId: floor._id, code: el.label, capacity: el.maxCapacity || 4 },
+        { upsert: true, new: true }
+      );
+    }
+    res.json({ floor });
+  } catch (err) {
+    next(err);
+  }
+});
+
+export default router;

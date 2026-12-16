@@ -17,6 +17,13 @@ import branchRoutes from './routes/branches.routes.js';
 import menuRoutes from './routes/menu.routes.js';
 import uploadRoutes from './routes/upload.routes.js';
 import bookingRoutes, { expireStaleHolds } from './routes/bookings.routes.js';
+import ordersRoutes from './routes/orders.routes.js';
+import billingRoutes from './routes/billing.routes.js';
+import qrRoutes from './routes/qr.routes.js';
+import staffRoutes from './routes/staff.routes.js';
+import inventoryRoutes from './routes/inventory.routes.js';
+import crmRoutes from './routes/crm.routes.js';
+import reportsRoutes from './routes/reports.routes.js';
 
 const app = express();
 app.use(helmet());
@@ -36,6 +43,13 @@ app.use('/uploads', express.static(path.resolve('uploads')));
 app.use('/api/v1/menu', menuRoutes);
 app.use('/api/v1/upload', uploadRoutes);
 app.use('/api/v1/bookings', bookingRoutes);
+app.use('/api/v1/orders', ordersRoutes);
+app.use('/api/v1/billing', billingRoutes);
+app.use('/api/v1/qr', qrRoutes);
+app.use('/api/v1/staff', staffRoutes);
+app.use('/api/v1/ops', inventoryRoutes);
+app.use('/api/v1/crm', crmRoutes);
+app.use('/api/v1/reports', reportsRoutes);
 
 app.use((err, _req, res, _next) => {
   res.status(err.status || 500).json({ error: err.message || 'Internal Server Error' });

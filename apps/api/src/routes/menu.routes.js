@@ -8,7 +8,7 @@ const router = express.Router();
 
 router.get('/', authenticate, resolveTenantScope, requirePermission(PERMISSIONS.MENU_READ), async (req, res, next) => {
   try {
-    const items = await MenuItem.find({ restaurantId: req.tenantScope.restaurantId }).lean();
+    const items = await MenuItem.find({ restaurantId: req.tenantScope.restaurantId }).sort({ category: 1, name: 1 }).lean();
     res.json({ items });
   } catch (err) {
     next(err);
@@ -27,6 +27,19 @@ router.post('/', authenticate, resolveTenantScope, requirePermission(PERMISSIONS
       metadata: { after: { pricePaise: item.pricePaise, isAvailable: item.isAvailable } },
     });
     res.status(201).json({ item });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/bulk-import', authenticate, resolveTenantScope, requirePermission(PERMISSIONS.MENU_MANAGE), async (req, res, next) => {
+  try {
+    const list = Array.isArray(req.body?.items) ? req.body.items : [];
+    const docs = list
+      .filter((x) => x.name && x.pricePaise)
+      .map((x) => ({ restaurantId: req.tenantScope.restaurantId, ...x }));
+    const created = docs.length ? await MenuItem.insertMany(docs) : [];
+    res.status(201).json({ count: created.length, items: created });
   } catch (err) {
     next(err);
   }
@@ -59,6 +72,8 @@ router.post('/:id/duplicate', authenticate, resolveTenantScope, requirePermissio
     const orig = await MenuItem.findOne({ _id: req.params.id, restaurantId: req.tenantScope.restaurantId }).lean();
     if (!orig) return res.status(404).json({ error: 'Item not found' });
     delete orig._id;
+    delete orig.createdAt;
+    delete orig.updatedAt;
     const copy = await MenuItem.create({ ...orig, name: `${orig.name} (Copy)` });
     res.status(201).json({ item: copy });
   } catch (err) {

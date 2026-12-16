@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { config } from '../config.js';
 import { User, Membership, Session } from '../models/auth.model.js';
 import { authenticate, resolveTenantScope } from '../middleware/auth.js';
-import { ROLES, ROLE_HOME_ROUTES } from '@restaurant-ms/shared';
+import { ROLES, ROLE_HOME_ROUTES, PLATFORM_TEAM_ROLES, ROLE_PERMISSIONS } from '@restaurant-ms/shared';
 
 const router = express.Router();
 
@@ -50,11 +50,11 @@ router.post('/login', async (req, res, next) => {
     }
 
     const memberships = await Membership.find({ userId: user._id, isActive: true }).lean();
-    const isSuperAdmin = memberships.some((m) => m.role === ROLES.SUPER_ADMIN);
-    if (isSuperAdmin && user.mfaEnabled) {
+    const isPlatformRole = memberships.some((m) => PLATFORM_TEAM_ROLES.includes(m.role));
+    if (isPlatformRole && user.mfaEnabled) {
       const validMfa = config.isDev && parsed.data.mfaCode === config.superAdminDemoMfa;
       if (!validMfa && parsed.data.mfaCode !== user.mfaSecret) {
-        return res.status(401).json({ error: 'Valid MFA code required for Super Admin' });
+        return res.status(401).json({ error: 'Valid MFA code required for Platform Admin' });
       }
     }
 
@@ -70,7 +70,9 @@ router.post('/login', async (req, res, next) => {
     res.cookie('refreshToken', refreshToken, { httpOnly: true, sameSite: 'lax', maxAge: 7 * 86400000 });
 
     const role = memberships[0]?.role || ROLES.CUSTOMER;
-    res.json({ user: { id: user._id, name: user.name, email: user.email }, role, redirectTo: ROLE_HOME_ROUTES[role] || '/' });
+    const customPerms = memberships[0]?.customPermissions || [];
+    const effectivePerms = Array.from(new Set([...(ROLE_PERMISSIONS[role] || []), ...customPerms]));
+    res.json({ user: { id: user._id, name: user.name, email: user.email }, role, permissions: effectivePerms, redirectTo: ROLE_HOME_ROUTES[role] || '/' });
   } catch (err) {
     next(err);
   }
@@ -91,7 +93,8 @@ router.post('/reset-password', (_req, res) => {
 });
 
 router.get('/me', authenticate, resolveTenantScope, (req, res) => {
-  res.json({ user: req.user, role: req.activeRole, redirectTo: ROLE_HOME_ROUTES[req.activeRole] || '/' });
+  const effectivePerms = Array.from(new Set([...(ROLE_PERMISSIONS[req.activeRole] || []), ...(req.activeCustomPermissions || [])]));
+  res.json({ user: req.user, role: req.activeRole, permissions: effectivePerms, redirectTo: ROLE_HOME_ROUTES[req.activeRole] || '/' });
 });
 
 export default router;

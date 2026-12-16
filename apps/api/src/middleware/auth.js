@@ -1,7 +1,7 @@
 import jwt from 'jsonwebtoken';
 import { config } from '../config.js';
 import { User, Membership } from '../models/auth.model.js';
-import { hasPermission, ROLES } from '@restaurant-ms/shared';
+import { hasPermission, ROLES, PLATFORM_TEAM_ROLES } from '@restaurant-ms/shared';
 
 export async function authenticate(req, res, next) {
   try {
@@ -20,9 +20,10 @@ export async function authenticate(req, res, next) {
 
 export function resolveTenantScope(req, res, next) {
   const reqRestId = req.headers['x-restaurant-id'] || req.query.restaurantId;
-  const isSuperAdmin = req.memberships.some((m) => m.role === ROLES.SUPER_ADMIN);
-  if (isSuperAdmin) {
-    req.activeRole = ROLES.SUPER_ADMIN;
+  const platformMembership = req.memberships.find((m) => PLATFORM_TEAM_ROLES.includes(m.role));
+  if (platformMembership) {
+    req.activeRole = platformMembership.role;
+    req.activeCustomPermissions = platformMembership.customPermissions || [];
     req.tenantScope = { restaurantId: reqRestId || null };
     return next();
   }
@@ -31,13 +32,14 @@ export function resolveTenantScope(req, res, next) {
     : req.memberships[0];
   if (reqRestId && !matched) return res.status(403).json({ error: 'Cross-restaurant access forbidden' });
   req.activeRole = matched?.role || ROLES.CUSTOMER;
+  req.activeCustomPermissions = matched?.customPermissions || [];
   req.tenantScope = { restaurantId: matched?.restaurantId || null };
   next();
 }
 
 export function requirePermission(permission) {
   return (req, res, next) => {
-    if (!hasPermission(req.activeRole, permission)) {
+    if (!hasPermission(req.activeRole, permission, req.activeCustomPermissions)) {
       return res.status(403).json({ error: `Forbidden: missing ${permission}` });
     }
     next();

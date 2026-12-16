@@ -17,6 +17,7 @@ const membershipSchema = new mongoose.Schema({
   restaurantId: { type: mongoose.Schema.Types.ObjectId, ref: 'Restaurant', default: null, index: true },
   branchId: { type: mongoose.Schema.Types.ObjectId, default: null },
   role: { type: String, enum: Object.values(ROLES), required: true },
+  customPermissions: [{ type: String }],
   isActive: { type: Boolean, default: true },
 }, { timestamps: true });
 
